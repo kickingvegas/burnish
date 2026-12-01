@@ -52,6 +52,7 @@
 ;;; Code:
 
 (require 'info)
+(require 'browse-url)
 (require 'ox-html)
 (require 'ox-md)
 
@@ -81,6 +82,17 @@ user-defined export function."
 (defcustom burnish-export-key "C-<f5>"
   "Key sequence to bind the command `burnish'."
   :type 'string
+  :group 'burnish)
+
+(defcustom burnish-browse-url-function #'browse-url
+  "Browse URL function used by Burnish.
+
+The command `burnish-browse-url' will call the value of this variable to
+browse a URL. The signature of this function should match that of
+`browse-url'.
+
+Default value is `browse-url'."
+  :type 'function
   :group 'burnish)
 
 
@@ -116,7 +128,7 @@ with the `revert-buffer' command.")
   "Export Org file to HTML and view."
   (let ((basename (file-name-sans-extension (buffer-file-name))))
     (org-html-export-to-html)
-    (browse-url (file-name-with-extension basename "html"))))
+    (burnish-browse-url (file-name-with-extension basename "html"))))
 
 (defun burnish-export-md ()
   "Export Org file to Markdown and view."
@@ -128,7 +140,7 @@ with the `revert-buffer' command.")
   "Export Org file to ODT and view."
   (let ((basename (file-name-sans-extension (buffer-file-name))))
     (org-odt-export-to-odt)
-    (browse-url (file-name-with-extension basename "odt"))))
+    (burnish-browse-url (file-name-with-extension basename "odt"))))
 
 (defun burnish-export-info ()
   "Export Org file to Info file (via texinfo) and view."
@@ -144,7 +156,7 @@ with the `revert-buffer' command.")
   "Export Org file to LaTeX PDF and view."
   (let ((basename (file-name-sans-extension (buffer-file-name))))
     (org-latex-export-to-pdf)
-    (browse-url (file-name-with-extension basename "pdf"))))
+    (burnish-browse-url (file-name-with-extension basename "pdf"))))
 
 
 ;; Commands
@@ -200,6 +212,21 @@ To load the updated value, call `revert-buffer'."
         (save-buffer))
     (user-error "Error: burnish-select-backend must be run in an Org file")))
 
+
+;;;###autoload (autoload 'burnish-browse-url "burnish" nil)
+(defun burnish-browse-url (url &rest args)
+  "Browse URL using `burnish-browse-url-function' with ARGS."
+  (interactive (browse-url-interactive-arg "URL: "))
+  (unless (called-interactively-p 'interactive)
+    (setq args (or args (list browse-url-new-window-flag))))
+  (funcall-interactively burnish-browse-url-function url args))
+
+
+;; Misc
+
+(defun burnish-browse-url-macos-background (url &rest _)
+  "Browse URL in background using macOS ‘open’."
+  (process-lines "open" "-g" url))
 
 
 ;; Minor Mode
