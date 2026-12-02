@@ -69,6 +69,10 @@ Usage
 * Commands::
 * Customization::
 
+Customization
+
+* macOS Customization::
+
 @end detailmenu
 @end menu
 
@@ -212,6 +216,10 @@ Disabling @code{burnish-mode} undoes the above.
 @code{burnish-mode} is identified on the mode line with the glyph ‘≛’.
 @end deffn
 
+@deffn Command burnish-browse-url URL ARGS
+Browse URL using function defined in @code{burnish-browse-url-function} with ARGS@.
+@end deffn
+
 @node Customization
 @section Customization
 
@@ -251,6 +259,31 @@ This customizable variable can be amended to support additional export backends 
 @defopt burnish-export-key
 Key sequence to bind the command @code{burnish}. Default value @kbd{C-<f5>}.
 @end defopt
+
+@defopt burnish-browse-url-function
+Browse URL function used by Burnish.
+
+The command @code{burnish-browse-url} will call the value of this variable to browse a URL@. The signature of this function should match that of @code{browse-url}.
+
+Default value is @code{browse-url}.
+@end defopt
+
+@menu
+* macOS Customization::
+@end menu
+
+@node macOS Customization
+@subsection macOS Customization
+
+@cindex macOS Customization
+
+When using @code{burnish-browse-url} to open a 3rd party application@comma{} the usual behavior to change the OS application focus to the program handling the URL@.
+
+On macOS@comma{} the command line @code{open} command allows for opening a URL without bringing it to the foreground so that the application focus remains on Emacs. This is enabled by setting @code{burnish-browse-url-function} to  @code{burnish-browse-url-macos-background}.
+
+@defun burnish-browse-url-macos-background URL
+Browse URL in background using macOS @code{open} command.
+@end defun
 
 @node Feedback & Discussion
 @chapter Feedback & Discussion

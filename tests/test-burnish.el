@@ -51,5 +51,10 @@
   (should (custom-variable-p 'burnish-export-key))
   (should (string-equal burnish-export-key "C-<f5>")))
 
+(ert-deftest test-burnish-browse-url-function ()
+  "Test for `burnish-browse-url-function'."
+  (should (custom-variable-p 'burnish-browse-url-function))
+  (should (eq burnish-browse-url-function #'browse-url)))
+
 (provide 'test-burnish)
 ;;; test-burnish.el ends here
