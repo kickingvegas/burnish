@@ -56,5 +56,26 @@
   (should (custom-variable-p 'burnish-browse-url-function))
   (should (eq burnish-browse-url-function #'browse-url)))
 
+(ert-deftest test-burnish-upgrade-export-functions-async ()
+  "Test for `burnish-upgrade-export-functions-async'."
+
+  (let ((burnish-export-functions '((html . burnish-export-html)
+                                    (md . burnish-export-md)
+                                    (odt . burnish-export-odt)
+                                    (info . burnish-export-info)
+                                    (latex-pdf . burnish-export-latex-pdf)))
+        (async-db '((html-async . burnish-export-html-async)
+                    (md-async . burnish-export-md-async)
+                    (odt-async . burnish-export-odt-async)
+                    (info-async . burnish-export-info-async)
+                    (latex-pdf-async . burnish-export-latex-pdf-async))))
+
+    (burnish-upgrade-export-functions-async t)
+
+    (mapc (lambda (key)
+            (let ((fn (map-elt async-db key)))
+              (should (eq (map-elt burnish-export-functions key) fn))))
+          (map-keys async-db))))
+
 (provide 'test-burnish)
 ;;; test-burnish.el ends here
