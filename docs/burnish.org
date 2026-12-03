@@ -6,8 +6,9 @@
 #+EMAIL: kickingvegas@gmail.com
 #+OPTIONS: ':t toc:t author:t email:t H:4 f:t
 #+LANGUAGE: en
-#+MACRO: version 1.0.2
+#+MACRO: version 1.0.3-rc.1
 #+MACRO: kbd (eval (org-texinfo-kbd-macro $1))
+#+MACRO: ref (eval (format "@@texinfo:@ref(%s)@@" $1))
 #+TEXINFO_FILENAME: burnish.info
 #+TEXINFO_CLASS: casual
 #+TEXINFO_HEADER: @syncodeindex pg cp
@@ -98,6 +99,8 @@ With ~burnish-mode~, automated export of an Org file and viewing the result is d
 
 ~burnish-export-key~ is a customizable variable whose default value is {{{kbd(C-<f5>)}}}.
 
+If you are upgrading from Burnish v1.0.2 or earlier, please run the command ~burnish-upgrade-export-functions-async~ to add async export function support.
+
 * Usage
 
 *Burnish* will only export and view an Org file that has the local file variable ~burnish-backend~ defined in it as detailed in [[info:emacs#Specifying File Variables]].
@@ -122,6 +125,7 @@ Details on commands and customization of *Burnish* can be found in the menu sect
 
 
 ** Commands
+#+CINDEX: Commands
 
 - Command: burnish ::
   Run the function that exports the Org file and views the result as specified by ~burnish-backend~.
@@ -152,6 +156,15 @@ Details on commands and customization of *Burnish* can be found in the menu sect
 
   ~burnish-mode~ is identified on the mode line with the glyph ‘≛’.
 
+- Command: burnish-browse-url URL ARGS ::
+  Browse URL using function defined in ~burnish-browse-url-function~ with ARGS.
+
+- Command: burnish-upgrade-export-functions-async ARG ::
+  Upgrade ~burnish-export-functions~ to include async export functions.
+
+  Use this command to add support for Burnish async export functions. This is relevant for users upgrading from Burnish v1.0.2. Users using v1.1 or later need not use this command.
+  
+
 ** Customization
 #+CINDEX: Customization
 
@@ -170,6 +183,16 @@ Details on commands and customization of *Burnish* can be found in the menu sect
 
   Any changes to this variable in the Org file will require reloading it with the ~revert-buffer~ command.
 
+  Async export support is provided with the following values:
+
+  - html-async
+  - md-async
+  - odt-async
+  - info-async
+  - latex-pdf-async
+
+  It is strongly recommended that a deep reading of [[#async-export][Async Export]] is done before using an async option.
+
 - User Option: burnish-export-functions ::
   Alist of export backends and their corresponding functions.
 
@@ -177,8 +200,64 @@ Details on commands and customization of *Burnish* can be found in the menu sect
 
   This customizable variable can be amended to support additional export backends provided that an export function for the new backend is defined. Similarly, an existing export function can be overridden with a user-defined export function.
 
+  Default functions provided by Burnish described below:
+
+  - Function: burnish-export-html :: Export Org file to HTML and view. Symbol: ~html~.
+
+  - Function: burnish-export-markdown :: Export Org file to Markdown and view. Symbol: ~md~.
+
+  - Function: burnish-export-odt :: Export Org file to ODT and view. Symbol: ~odt~.
+
+  - Function: burnish-export-info :: Export Org file to Info file (via Texinfo) and view. Symbol: ~info~.
+
+  - Function: burnish-export-latex-pdf :: Export Org file to LaTeX PDF and view. Symbol: ~latex-pdf~.
+
+  - Function: burnish-export-html-async :: Async export Org file to HTML and view. Symbol: ~html~.
+
+  - Function: burnish-export-markdown-async :: Async export Org file to Markdown and view. Symbol: ~md~.
+
+  - Function: burnish-export-odt-async :: Async export Org file to ODT and view. Symbol: ~odt~.
+
+  - Function: burnish-export-info-async :: Async export Org file to Info file (via Texinfo) and view. Symbol: ~info~.
+
+  - Function: burnish-export-latex-pdf-async :: Async export Org file to LaTeX PDF and view. Symbol: ~latex-pdf~.
+
+
+
 - User Option: burnish-export-key ::
   Key sequence to bind the command ~burnish~. Default value {{{kbd(C-<f5>)}}}.
+
+- User Option: burnish-browse-url-function ::
+  Browse URL function used by Burnish.
+
+  The command ~burnish-browse-url~ will call the value of this variable to browse a URL. The signature of this function should match that of ~browse-url~.
+
+  Default value is ~browse-url~.
+
+*** macOS Customization
+#+CINDEX: macOS Customization
+
+When using ~burnish-browse-url~ to open a 3rd party application, the usual behavior to change the OS application focus to the program handling the URL.
+
+On macOS, the command line ~open~ command allows for opening a URL without bringing it to the foreground so that the application focus remains on Emacs. This is enabled by setting ~burnish-browse-url-function~ to  ~burnish-browse-url-macos-background~.
+
+- Function: burnish-browse-url-macos-background URL ::
+  Browse URL in background using macOS ~open~ command.
+
+
+
+** Async Export
+:PROPERTIES:
+:CUSTOM_ID: async-export
+:END:
+#+CINDEX: Async Export
+
+Burnish offers support for asynchronous Org export as described in [[info:org#The Export Dispatcher]]. This requires that your Org export configuration be replicated so that a separate Emacs process can do the actual export.
+
+Any configuration setting or package (built-in or 3rd party) that is needed for your Org file to export must be replicated in a file pointed to by the variable ~org-export-async-init-file~.
+
+Non-compliance with the above guidance can result in undesired behavior.
+
 
 * Feedback & Discussion
 #+CINDEX: Feedback

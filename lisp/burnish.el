@@ -5,7 +5,7 @@
 ;; Author: Charles Y. Choi <kickingvegas@gmail.com>
 ;; URL: https://github.com/kickingvegas/burnish
 ;; Keywords: tools
-;; Package-Version: 1.0.2
+;; Package-Version: 1.0.3-rc.1
 ;; Package-Requires: ((emacs "30.1"))
 
 ;; This program is free software; you can redistribute it and/or modify
@@ -52,6 +52,7 @@
 ;;; Code:
 
 (require 'info)
+(require 'browse-url)
 (require 'ox-html)
 (require 'ox-md)
 
@@ -63,10 +64,15 @@
   :group 'convenience)
 
 (defcustom burnish-export-functions '((html . burnish-export-html)
+                                      (html-async . burnish-export-html-async)
                                       (md . burnish-export-md)
+                                      (md-async . burnish-export-md-async)
                                       (odt . burnish-export-odt)
+                                      (odt-async . burnish-export-odt-async)
                                       (info . burnish-export-info)
-                                      (latex-pdf . burnish-export-latex-pdf))
+                                      (info-async . burnish-export-info-async)
+                                      (latex-pdf . burnish-export-latex-pdf)
+                                      (latex-pdf-async . burnish-export-latex-pdf-async))
   "Alist of export backends and their corresponding functions.
 Each element is a cons cell (SYMBOL . FUNCTION) where SYMBOL is an
 export backend and FUNCTION is its corresponding export function.
@@ -81,6 +87,17 @@ user-defined export function."
 (defcustom burnish-export-key "C-<f5>"
   "Key sequence to bind the command `burnish'."
   :type 'string
+  :group 'burnish)
+
+(defcustom burnish-browse-url-function #'browse-url
+  "Browse URL function used by Burnish.
+
+The command `burnish-browse-url' will call the value of this variable to
+browse a URL. The signature of this function should match that of
+`browse-url'.
+
+Default value is `browse-url'."
+  :type 'function
   :group 'burnish)
 
 
@@ -102,7 +119,19 @@ info — export to Info via Texinfo
 latex-pdf — export to LaTeX
 
 Any changes to this variable in the Org file will require reloading it
-with the `revert-buffer' command.")
+with the `revert-buffer' command.
+
+Async export support is provided with the following values:
+
+html-async
+md-async
+odt-async
+info-async
+latex-pdf-async
+
+It is strongly recommended that a deep reading of Info node `(org) The
+Export Dispatcher' is done before using an async option. Non-compliance
+with this guidance can result in undesired behavior")
 
 (defvar-keymap burnish-mode-map
   :doc "Keymap for `burnish-mode'."
@@ -112,11 +141,15 @@ with the `revert-buffer' command.")
 
 ;; Export Functions
 
+(defun burnish--export-and-browse (cmd ext)
+  "Export Org file to EXT using CMD and view."
+  (let ((basename (file-name-sans-extension (buffer-file-name))))
+    (funcall cmd)
+    (burnish-browse-url (file-name-with-extension basename ext))))
+
 (defun burnish-export-html ()
   "Export Org file to HTML and view."
-  (let ((basename (file-name-sans-extension (buffer-file-name))))
-    (org-html-export-to-html)
-    (browse-url (file-name-with-extension basename "html"))))
+  (burnish--export-and-browse #'org-html-export-to-html "html"))
 
 (defun burnish-export-md ()
   "Export Org file to Markdown and view."
@@ -126,12 +159,10 @@ with the `revert-buffer' command.")
 
 (defun burnish-export-odt ()
   "Export Org file to ODT and view."
-  (let ((basename (file-name-sans-extension (buffer-file-name))))
-    (org-odt-export-to-odt)
-    (browse-url (file-name-with-extension basename "odt"))))
+  (burnish--export-and-browse #'org-odt-export-to-odt "odt"))
 
 (defun burnish-export-info ()
-  "Export Org file to Info file (via texinfo) and view."
+  "Export Org file to Info file (via Texinfo) and view."
   (let ((basename (file-name-sans-extension (buffer-file-name))))
     (org-texinfo-export-to-info)
 
@@ -142,9 +173,52 @@ with the `revert-buffer' command.")
 
 (defun burnish-export-latex-pdf ()
   "Export Org file to LaTeX PDF and view."
-  (let ((basename (file-name-sans-extension (buffer-file-name))))
-    (org-latex-export-to-pdf)
-    (browse-url (file-name-with-extension basename "pdf"))))
+  (burnish--export-and-browse #'org-latex-export-to-pdf "pdf"))
+
+
+;; Async Functions
+(defun burnish--export-and-browse-async (cmd)
+  "Async export Org file using CMD and view."
+  (let ((basedir (file-name-directory buffer-file-name)))
+    (org-export-async-start
+        (lambda (output-file)
+          (message "Exported “%s”" output-file)
+          (burnish-browse-url (file-name-concat basedir output-file)))
+      cmd)))
+
+(defun burnish-export-html-async ()
+  "Async export Org file to HTML and view."
+  (burnish--export-and-browse-async '(org-html-export-to-html)))
+
+(defun burnish-export-md-async ()
+  "Async export Org file to Markdown and view."
+  (let ((basedir (file-name-directory buffer-file-name)))
+    (org-export-async-start
+        (lambda (output-file)
+          (message "Exported “%s”" output-file)
+          (find-file-other-window (file-name-concat basedir output-file)))
+      '(org-md-export-to-markdown))))
+
+(defun burnish-export-odt-async ()
+  "Async export Org file to Info file (via texinfo) and view."
+  (burnish--export-and-browse-async '(org-odt-export-to-odt)))
+
+(defun burnish-export-info-async ()
+  "Async export Org file to Info and view."
+  (let ((basedir (file-name-directory buffer-file-name)))
+    (org-export-async-start
+        (lambda (output-file)
+          (message "Exported “%s”" output-file)
+          (if (get-buffer "*info*")
+              (kill-buffer "*info*"))
+          (info-other-window (file-name-concat basedir output-file))
+          (info-initialize))
+      '(org-texinfo-export-to-info))))
+
+(defun burnish-export-latex-pdf-async ()
+  "Async export Org file to LaTeX PDF and view."
+  (burnish--export-and-browse-async '(org-latex-export-to-pdf)))
+
 
 
 ;; Commands
@@ -200,6 +274,46 @@ To load the updated value, call `revert-buffer'."
         (save-buffer))
     (user-error "Error: burnish-select-backend must be run in an Org file")))
 
+
+;;;###autoload (autoload 'burnish-browse-url "burnish" nil)
+(defun burnish-browse-url (url &rest args)
+  "Browse URL using `burnish-browse-url-function' with ARGS."
+  (interactive (browse-url-interactive-arg "URL: "))
+  (unless (called-interactively-p 'interactive)
+    (setq args (or args (list browse-url-new-window-flag))))
+  (funcall-interactively burnish-browse-url-function url args))
+
+
+;; Misc
+
+(defun burnish-browse-url-macos-background (url &rest _)
+  "Browse URL in background using macOS ‘open’."
+  (process-lines "open" "-g" url))
+
+(defun burnish-upgrade-export-functions-async (arg)
+  "Upgrade `burnish-export-functions' to include async export functions.
+
+If prefix ARG is set, then the variable `burnish-export-functions' will
+be saved via `customize-save-variable'."
+  (interactive "P")
+
+  (let* ((async-db '((html-async . burnish-export-html-async)
+                     (md-async . burnish-export-md-async)
+                     (odt-async . burnish-export-odt-async)
+                     (info-async . burnish-export-info-async)
+                     (latex-pdf-async . burnish-export-latex-pdf-async)))
+         (async-db-keys (map-keys async-db))
+         (dirty nil))
+
+    (mapc (lambda (key)
+            (unless (map-contains-key burnish-export-functions key)
+              (let ((fn (map-elt async-db key)))
+                (setopt burnish-export-functions
+                        (map-insert burnish-export-functions key fn))
+                (setq dirty t))))
+          async-db-keys)
+    (if (and dirty (not arg))
+        (customize-save-variable 'burnish-export-functions burnish-export-functions))))
 
 
 ;; Minor Mode
