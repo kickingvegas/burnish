@@ -68,6 +68,7 @@ Usage
 
 * Commands::
 * Customization::
+* Async Export::
 
 Customization
 
@@ -149,6 +150,8 @@ With @code{burnish-mode}@comma{} automated export of an Org file and viewing the
 
 @code{burnish-export-key} is a customizable variable whose default value is @kbd{C-<f5>}.
 
+If you are upgrading from Burnish v1.0.2 or earlier@comma{} please run the command @code{burnish-upgrade-export-functions-async} to add async export function support.
+
 @node Usage
 @chapter Usage
 
@@ -173,10 +176,13 @@ Details on commands and customization of @strong{Burnish} can be found in the me
 @menu
 * Commands::
 * Customization::
+* Async Export::
 @end menu
 
 @node Commands
 @section Commands
+
+@cindex Commands
 
 @deffn Command burnish
 Run the function that exports the Org file and views the result as specified by @code{burnish-backend}.
@@ -220,6 +226,12 @@ Disabling @code{burnish-mode} undoes the above.
 Browse URL using function defined in @code{burnish-browse-url-function} with ARGS@.
 @end deffn
 
+@deffn Command burnish-upgrade-export-functions-async ARG
+Upgrade @code{burnish-export-functions} to include async export functions.
+
+Use this command to add support for Burnish async export functions. This is relevant for users upgrading from Burnish v1.0.2. Users using v1.1 or later need not use this command.
+@end deffn
+
 @node Customization
 @section Customization
 
@@ -246,6 +258,23 @@ latex-pdf — export to @LaTeX{}
 @end itemize
 
 Any changes to this variable in the Org file will require reloading it with the @code{revert-buffer} command.
+
+Async export support is provided with the following values:
+
+@itemize
+@item
+html-async
+@item
+md-async
+@item
+odt-async
+@item
+info-async
+@item
+latex-pdf-async
+@end itemize
+
+It is strongly recommended that a deep reading of @ref{Async Export, , Async Export} is done before using an async option.
 @end defvar
 
 @defopt burnish-export-functions
@@ -254,6 +283,40 @@ Alist of export backends and their corresponding functions.
 Each element is a cons cell (SYMBOL . FUNCTION) where SYMBOL is an export backend and FUNCTION is its corresponding export function.
 
 This customizable variable can be amended to support additional export backends provided that an export function for the new backend is defined. Similarly@comma{} an existing export function can be overridden with a user-defined export function.
+
+Default functions provided by Burnish described below:
+
+@table @asis
+@item Function: burnish-export-html
+Export Org file to HTML and view. Symbol: @code{html}.
+
+@item Function: burnish-export-markdown
+Export Org file to Markdown and view. Symbol: @code{md}.
+
+@item Function: burnish-export-odt
+Export Org file to ODT and view. Symbol: @code{odt}.
+
+@item Function: burnish-export-info
+Export Org file to Info file (via Texinfo) and view. Symbol: @code{info}.
+
+@item Function: burnish-export-latex-pdf
+Export Org file to @LaTeX{} PDF and view. Symbol: @code{latex-pdf}.
+
+@item Function: burnish-export-html-async
+Async export Org file to HTML and view. Symbol: @code{html}.
+
+@item Function: burnish-export-markdown-async
+Async export Org file to Markdown and view. Symbol: @code{md}.
+
+@item Function: burnish-export-odt-async
+Async export Org file to ODT and view. Symbol: @code{odt}.
+
+@item Function: burnish-export-info-async
+Async export Org file to Info file (via Texinfo) and view. Symbol: @code{info}.
+
+@item Function: burnish-export-latex-pdf-async
+Async export Org file to @LaTeX{} PDF and view. Symbol: @code{latex-pdf}.
+@end table
 @end defopt
 
 @defopt burnish-export-key
@@ -284,6 +347,17 @@ On macOS@comma{} the command line @code{open} command allows for opening a URL w
 @defun burnish-browse-url-macos-background URL
 Browse URL in background using macOS @code{open} command.
 @end defun
+
+@node Async Export
+@section Async Export
+
+@cindex Async Export
+
+Burnish offers support for asynchronous Org export as described in @ref{The Export Dispatcher,,,org,}. This requires that your Org export configuration be replicated so that a separate Emacs process can do the actual export.
+
+Any configuration setting or package (built-in or 3rd party) that is needed for your Org file to export must be replicated in a file pointed to by the variable @code{org-export-async-init-file}.
+
+Non-compliance with the above guidance can result in undesired behavior.
 
 @node Feedback & Discussion
 @chapter Feedback & Discussion
