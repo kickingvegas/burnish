@@ -251,13 +251,12 @@ This function is governed by two variables:
 
 ;;;###autoload (autoload 'burnish-select-backend "burnish" nil '(org-mode))
 (defun burnish-select-backend (choice)
-  "Set `burnish-backend' to CHOICE in an Org file.
+  "Set the file-local variable `burnish-backend' in an Org file.
 
-Prompt the user for CHOICE and set it the local file variable
-`burnish-backend' in an Org file.
-
-The prompt supports completion where choices are taken from the keys
-defined in `burnish-export-functions'.
+When called interactively, prompt for a backend name with completion
+from the keys in `burnish-export-functions'.  When called from Lisp,
+pass the backend name as the string CHOICE.  Write the corresponding
+symbol to the file-local variable and save the file.
 
 This command will either add or update `burnish-backend' as detailed in
 Info node `(emacs) Specifying File Variables'.
